@@ -22,7 +22,7 @@ from chaintrust.explain import explain
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024     # uploads up to 30 MB
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 SAMPLES = {   # synthetic files laid out like real open datasets, for trying the page
     "wallets": ("sample_wallets_ethereum_layout.csv", "sample_new_wallets_to_score.csv", "region",
                 "Sample wallets (Ethereum Fraud layout, synthetic)"),

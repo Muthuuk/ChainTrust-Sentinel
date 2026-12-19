@@ -69,6 +69,11 @@ REGISTRY = [
      "size": "About 220,000 wallets, 236,000 links, 158 marked as attack-linked (as reported by the authors)",
      "url": "https://arxiv.org/abs/2508.12641", "where": "No ready download: rebuild from Ethereum records (e.g. Etherscan export), then upload",
      "use": "A real cross-chain attack; tests whether a detector follows money moved out through a bridge."},
+    {"key": "live_chain", "name": "Live Bitcoin or Ethereum payments + sanctions list", "source": "Google BigQuery public ledgers; US Treasury (OFAC) list",
+     "chain": "Bitcoin or Ethereum", "unit": "Payments, labelled per wallet", "shape": "transactions",
+     "size": "Any date range you choose; the sample is kept small enough to upload",
+     "url": "https://github.com/0xB10C/ofac-sanctioned-digital-currency-addresses", "where": "Colab Part 4 builds the file, then upload it here",
+     "use": "Real, current payments. Wallets that dealt with sanctioned wallets are predicted as new cases."},
     {"key": "ibm_aml", "name": "IBM Transactions for Anti-Money Laundering (AMLworld)", "source": "Altman et al. (2023)",
      "chain": "Bank-style payments, incl. Bitcoin as a currency", "unit": "Payments", "shape": "transactions",
      "size": "Six versions; the smallest (HI-Small) has about 5 million payments",
@@ -202,8 +207,11 @@ def load_transactions(df: pd.DataFrame, name="Uploaded payments") -> dict:
     d_col = _find(cols, ["Account.1", "dst", "to", "receiver", "to_address", "target"])
     a_col = _find(cols, ["Amount Paid", "amount", "Amount", "value", "Amount Received"])
     l_col = _find(cols, ["Is Laundering", "is_laundering", "label", "isFraud", "is_fraud", "FLAG", "class"])
-    if None in (s_col, d_col, a_col, l_col):
-        raise ValueError("Payments need sender, receiver, amount and laundering-flag columns.")
+    # Wallet-level labels (e.g. live chain data labelled from sanctions lists)
+    wallet_labels = "src_label" in cols and "dst_label" in cols
+    if None in (s_col, d_col, a_col) or (l_col is None and not wallet_labels):
+        raise ValueError("Payments need sender, receiver, amount and a laundering flag "
+                         "(or src_label and dst_label columns).")
     src = df[s_col].astype(str)
     dst = df[d_col].astype(str)
     if "From Bank" in cols and "To Bank" in cols:      # IBM: account ids repeat across banks
@@ -221,12 +229,19 @@ def load_transactions(df: pd.DataFrame, name="Uploaded payments") -> dict:
     tx = pd.DataFrame({"src": codes[:len(df)], "dst": codes[len(df):],
                        "amount": pd.to_numeric(df[a_col], errors="coerce").fillna(0).to_numpy(),
                        "t": t.astype(int), "bridge": bridge})
-    lab = to_label(df[l_col])
     acc = pd.DataFrame(index=range(n))
-    # a wallet is illicit if it sent or received a laundering payment
-    bad = np.zeros(n, int)
-    bad[tx.loc[lab == 1, "src"].to_numpy()] = 1
-    bad[tx.loc[lab == 1, "dst"].to_numpy()] = 1
+    if wallet_labels:
+        # each wallet keeps its own label: 1 listed, 0 other, -1 unknown (to predict)
+        bad = np.full(n, -1)
+        both = np.concatenate([to_label(df["src_label"]), to_label(df["dst_label"])])
+        np.maximum.at(bad, codes, both)
+        l_col = "src_label / dst_label"
+    else:
+        lab = to_label(df[l_col])
+        # a wallet is illicit if it sent or received a laundering payment
+        bad = np.zeros(n, int)
+        bad[tx.loc[lab == 1, "src"].to_numpy()] = 1
+        bad[tx.loc[lab == 1, "dst"].to_numpy()] = 1
     X = model.account_features(acc, tx).to_numpy()
     first_t = pd.concat([tx[["src", "t"]].rename(columns={"src": "a"}),
                          tx[["dst", "t"]].rename(columns={"dst": "a"})]).groupby("a")["t"].min()

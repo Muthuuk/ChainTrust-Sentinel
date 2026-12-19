@@ -120,3 +120,39 @@ def test_dataset_pages():
     back = c.post("/datasets/import", data={"results": (io.BytesIO(js), "r.json")})
     assert c.get(back.location).status_code == 200
     assert c.get("/predict").status_code == 200
+
+
+# ---- live public-chain data (v1.3.0) -----------------------------------------
+OFAC_SNIPPET = """0x098B716B8Aaf21512996dC57EB0615e2383E2f96
+0x8589427373D6D84E98730D7795D8f6f8731FDA16
+not-an-address
+0x722122dF12D4e14e13Ac3b6895a86e84145b6967"""
+
+
+def test_sanctions_list_parsing_and_sql():
+    from chaintrust import livechain as lc
+    eth = lc.ofac_addresses("ethereum", OFAC_SNIPPET)
+    assert len(eth) == 3 and all(a == a.lower() for a in eth)
+    q = lc.build_sql("ethereum", eth, "2022-08-01", "2022-08-31")
+    assert "crypto_ethereum.transactions" in q and eth[0] in q
+    import pytest
+    with pytest.raises(ValueError):
+        lc.build_sql("ethereum", eth, "2022-08-01'; --", "2022-08-31")
+
+
+def test_live_payments_are_labelled_and_predicted():
+    import numpy as np, pandas as pd
+    from chaintrust import data, livechain as lc, opendata
+    acc, tx = data.generate(seed=21)
+    rng = np.random.default_rng(5)
+    addr = np.array([f"0x{i:040x}" for i in range(len(acc))])
+    listed = list(addr[rng.choice(np.where(acc.label == 1)[0], 40, replace=False)])
+    raw = pd.DataFrame({"src": addr[tx.src], "dst": addr[tx.dst], "amount": tx.amount / 2500,
+                        "timestamp": pd.Timestamp("2022-08-01", tz="UTC") + pd.to_timedelta(tx.t, unit="D")})
+    pay = lc.to_payments(raw, listed, "ethereum")
+    s = lc.summary(pay)
+    assert s["listed_wallets_active"] == 40 and s["wallets_near_listed (to predict)"] > 0
+    r = opendata.analyse(opendata.load_any(pay.to_csv(index=False).encode()))
+    assert r["profile"]["illicit"] == 40
+    assert r["predictions"]["source"] == "unlabelled rows"
+    assert r["predictions"]["count"] == s["wallets_near_listed (to predict)"]

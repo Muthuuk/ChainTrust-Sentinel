@@ -12,7 +12,7 @@
 <h2>2 · Upload your own file (up to 30 MB)</h2>
 <form class="card" method="post" action="{{ url_for('datasets_run') }}" enctype="multipart/form-data">
 <p><b>Training file (CSV, with labels):</b><br><input type="file" name="train" accept=".csv,.txt" required></p>
-<p class="muted">Either one row per wallet with a label column (FLAG, label, class or is_fraud), or one row per payment with sender, receiver, amount and a laundering flag (IBM layout). Unlabelled rows ("unknown" or empty) are kept and predicted.</p>
+<p class="muted">Live Bitcoin or Ethereum files made by Colab Part 4 (with src_label and dst_label columns) work here too. Either one row per wallet with a label column (FLAG, label, class or is_fraud), or one row per payment with sender, receiver, amount and a laundering flag (IBM layout). Unlabelled rows ("unknown" or empty) are kept and predicted.</p>
 <p><b>New cases to predict (optional CSV, same columns, labels optional):</b><br><input type="file" name="new" accept=".csv,.txt"></p>
 <p><b>Label column</b> (leave blank to detect): <input name="label" placeholder="e.g. FLAG" size="14">
 &nbsp; <b>Group column for the fairness test</b> (optional): <input name="group" placeholder="e.g. region" size="14"></p>
