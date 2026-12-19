@@ -156,3 +156,9 @@ def test_live_payments_are_labelled_and_predicted():
     assert r["profile"]["illicit"] == 40
     assert r["predictions"]["source"] == "unlabelled rows"
     assert r["predictions"]["count"] == s["wallets_near_listed (to predict)"]
+
+
+def test_expired_result_link_explains_itself():
+    from app import app
+    r = app.test_client().get("/datasets/result/doesnotexist")
+    assert r.status_code == 302 and "expired" in r.location

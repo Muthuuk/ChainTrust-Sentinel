@@ -166,13 +166,18 @@ def datasets_import():
 
 @app.route("/datasets/result/<token>")
 def datasets_result(token: str):
-    r = RESULTS.get(token) or abort(404)
+    r = RESULTS.get(token)
+    if r is None:   # results live in memory and are cleared when the free server restarts
+        return redirect(url_for("datasets", error="That result has expired (the server restarted). "
+                                "Please run the analysis again, or upload the saved results file (.json) in step 3."))
     return render_template("dataset_result.html", r=r, token=token, advice=ADVICE)
 
 
 @app.route("/datasets/result/<token>.<ext>")
 def datasets_download(token: str, ext: str):
-    r = RESULTS.get(token) or abort(404)
+    r = RESULTS.get(token)
+    if r is None:
+        return redirect(url_for("datasets", error="That result has expired (the server restarted). Please run the analysis again."))
     if ext == "csv":
         return Response(opendata.predictions_csv(r), mimetype="text/csv",
                         headers={"Content-Disposition": "attachment; filename=chaintrust_predictions.csv"})
