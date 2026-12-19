@@ -1,6 +1,14 @@
 {% extends "base.html" %}{% block body %}
 <h1>Can you trust the AI that hunts crypto money laundering?</h1>
 <p class="lead">ChainTrust Sentinel tests AI detectors for laundered crypto money against the Integrated AI Trust Assessment Model (V-EGRCSPbyD): Validation, Ethics, Governance, Risk, Compliance, Security and Privacy, checked at every stage of the V-model life cycle.</p>
+<div class="card tour">
+<h2 style="margin-top:0">Watch the 2-minute guided tour</h2>
+<video controls preload="metadata" poster="{{ url_for('static', filename='tour_poster.jpg') }}" style="width:100%;max-width:960px;border-radius:8px;background:#14213D">
+<source src="{{ url_for('static', filename='tour.mp4') }}" type="video/mp4">
+Your browser cannot play this video. <a href="{{ url_for('static', filename='tour.mp4') }}">Download the tour (MP4)</a>.
+</video>
+<p class="muted" style="margin:8px 0 0">Captions are shown in the video. Can't play it? <a href="{{ url_for('static', filename='tour.mp4') }}" download>Download the MP4</a>.</p>
+</div>
 <div class="grid">
 <a class="btn3d" href="{{ url_for('detect') }}"><b>1 · Compare detectors</b><span>See how four detectors score under easy and honest tests.</span></a>
 <a class="btn3d" href="{{ url_for('trust_page') }}"><b>2 · Trust assessment</b><span>Score a detector on seven trust dimensions and get a deploy decision.</span></a>

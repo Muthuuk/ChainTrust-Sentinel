@@ -57,3 +57,9 @@ def test_app_pages_load():
     for path in ["/", "/detect", "/trust", "/trust/fixed", "/explain", "/roi", "/guide", "/feedback", "/healthz"]:
         assert c.get(path).status_code == 200, path
     assert c.post("/api/assess", json={"model": "sgc"}).status_code == 200
+
+
+def test_home_page_has_tour_video():
+    import app as web
+    html = web.app.test_client().get("/").get_data(as_text=True)
+    assert "tour.mp4" in html and "<video" in html

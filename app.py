@@ -17,7 +17,7 @@ from chaintrust import pipeline, roi, trust
 from chaintrust.explain import explain
 
 app = Flask(__name__)
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 FEEDBACK_URL = os.environ.get("FEEDBACK_FORM_URL", "")   # Microsoft Forms link
 
 # Plain-language advice shown for a weak dimension
