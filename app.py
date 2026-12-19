@@ -38,7 +38,10 @@ def _keep(result: dict) -> str:
     while len(RESULTS) > 8:
         RESULTS.popitem(last=False)
     return token
-FEEDBACK_URL = os.environ.get("FEEDBACK_FORM_URL", "")   # Microsoft Forms link
+# Microsoft Forms answer link (the FEEDBACK_FORM_URL setting on Render overrides it)
+FEEDBACK_URL = os.environ.get("FEEDBACK_FORM_URL") or (
+    "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id="
+    "avQQIp-I0UecSYeCHmv1UQ3bz4pAts1IrL2vItohW7FUNjE3MU1TVURTUkdBTFJQRzVMMlVIMzhFSi4u")
 
 # Plain-language advice shown for a weak dimension
 ADVICE = {
