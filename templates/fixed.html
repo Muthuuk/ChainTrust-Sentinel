@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}
+<h1>After the recommended fixes (SGC graph network)</h1>
+<p class="lead">Fixes applied: fair alert allocation across regions, a review route for flagged users, drift monitoring, ISO/IEC 42001 and EU AI Act mapping, and privacy-preserving sharing.</p>
+<div class="card"><b>Decision:</b> <span class="gate {{ r.gate.split()[0] }}">{{ r.gate }}</span> &nbsp; Trust index <b>{{ r.trust_index }}</b> / 100</div>
+<table>
+<tr><td>False-alarm ratio, remittance region vs others</td><td>{{ '%.2f'|format(ev.fpr_ratio) }}×</td></tr>
+<tr><td>Recall before → after fair allocation</td><td>{{ '%.3f'|format(ev.recall_before_fix) }} → {{ '%.3f'|format(ev.recall_after_fix) }}</td></tr></table>
+<h2>Dimensions</h2>
+<table>{% for d in dims %}<tr><td style="width:160px">{{ d }}</td><td><div class="bar {% if r.dimensions[d] < 2 %}weak{% endif %}" style="width:{{ (r.dimensions[d]*25)|round }}%"></div></td><td style="width:60px">{{ r.dimensions[d] }}</td></tr>{% endfor %}</table>
+<h2>Still to do</h2>
+{% for d in r.weakest %}<div class="card"><b>{{ d }}</b> ({{ r.dimensions[d] }}): {{ advice[d] }}</div>{% endfor %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<h1>Explain an alert</h1>
+<p class="lead">The 15 highest-risk wallets in the test set from the SGC graph network. Choose one to get a case note.</p>
+<table><tr><th>Wallet</th><th>Risk score</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.account }}</td><td>{{ r.score }}</td><td><a class="btn3d small" href="{{ url_for('explain_one', account=r.account) }}">Explain</a></td></tr>{% endfor %}</table>
+{% endblock %}

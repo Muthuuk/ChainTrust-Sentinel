@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block body %}
+<h1>Business case (ROI)</h1>
+<p class="lead">Defaults are illustrative assumptions, not measured figures. Enter your own numbers.</p>
+<form method="post"><table>
+{% for k, v in r.inputs.items() %}<tr><td>{{ k.replace('_',' ') }}</td><td><input type="number" step="any" name="{{ k }}" value="{{ v }}"></td></tr>{% endfor %}
+</table><p><button class="btn3d small amber" type="submit">Calculate</button></p></form>
+<div class="grid">
+<div class="card"><b>Alerts per year after</b><br>{{ '{:,}'.format(r.alerts_after) }}</div>
+<div class="card"><b>Analyst hours saved / year</b><br>{{ '{:,}'.format(r.analyst_hours_saved) }}</div>
+<div class="card"><b>Yearly benefit</b><br>£{{ '{:,}'.format(r.yearly_benefit) }}</div>
+<div class="card"><b>Payback</b><br>{{ r.payback_months if r.payback_months is not none else 'not reached' }} months</div>
+<div class="card"><b>ROI over {{ r.inputs.years }} years</b><br>{{ r.roi_percent }}%</div>
+</div>
+{% endblock %}

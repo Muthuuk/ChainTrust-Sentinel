@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}
+<h1>User guide</h1>
+<p class="lead">ChainTrust Sentinel answers one question: can this AI detector of crypto money laundering be trusted enough to use? It runs detectors, gathers evidence, and scores them against the Integrated AI Trust Assessment Model (V-EGRCSPbyD).</p>
+<h2>Before you start</h2>
+<div class="card">The demo uses a <b>synthetic</b> two-chain world of 10,000 wallets with known laundering patterns, an honest remittance community, a group of "controller" wallets that fund many rings, and a new cross-chain pattern that appears late. This lets the trust checks find real problems. To use real data (for example the Elliptic Bitcoin dataset), run the Colab notebook in the repository.</div>
+<h2>Step 1 · Compare detectors</h2>
+<div class="card">Open <b>Compare detectors</b>. Four detectors are tested three ways. Look for detectors whose score collapses on the <i>sender</i> or <i>temporal</i> test: that means they learned shortcuts or cannot handle new behaviour. Example: the sender lookup looks as good as boosting on the random test but falls to almost nothing on the sender test.</div>
+<h2>Step 2 · Trust assessment</h2>
+<div class="card">Open <b>Trust assessment</b>, choose a detector, and tick the checklist items your organisation has in place. Press <b>Re-assess</b>. You get a score of 0–4 for each of the seven dimensions, a heat map across the V-model phases, and a decision: <b>Deploy</b> (all ≥ 3), <b>Pilot with conditions</b> (all ≥ 2) or <b>Do not deploy</b> (any below 2). The two weakest dimensions come with advice. Press <b>Apply recommended fixes</b> to see what changes.</div>
+<h2>Step 3 · Explain an alert</h2>
+<div class="card">Open <b>Explain an alert</b> and pick a wallet. The explainer agent lists the three most unusual behaviours, a likely laundering pattern and any cautions from the trust assessment (for example, higher false alarms in the remittance region). With an <code>ANTHROPIC_API_KEY</code> set, a language model rewrites the note using only those facts; without one, a template writes it. A human must always decide.</div>
+<h2>Step 4 · Business case</h2>
+<div class="card">Open <b>Business case (ROI)</b>. Replace the illustrative defaults with your own alert volumes, review times and costs. The page shows analyst hours saved, yearly benefit, payback and return over three years.</div>
+<h2>For developers</h2>
+<div class="card"><b>API:</b> <code>POST /api/assess</code> with <code>{"model":"sgc","answers":{"g1":1,...}}</code> returns the trust profile; <code>GET /api/explain/&lt;wallet&gt;</code> returns a case note. <b>Run locally:</b> <code>pip install -r requirements.txt</code> then <code>python app.py</code>. <b>Tests:</b> <code>pytest</code>.</div>
+<h2>Limits</h2>
+<div class="card">Research prototype. Synthetic demo results show how the method works; they are not a measure of real-world accuracy. Not legal or compliance advice.</div>
+{% endblock %}

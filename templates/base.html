@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChainTrust Sentinel</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><header><a href="{{ url_for('home') }}">ChainTrust Sentinel</a>
+<small>Trust-by-design checks for AI in crypto anti-money laundering · v{{ version }}</small></header>
+<main>{% block body %}{% endblock %}
+<p style="margin-top:36px"><a class="btn3d small navy" href="{{ url_for('home') }}">← Home</a>
+<a class="btn3d small" href="{{ url_for('guide') }}">User guide</a>
+<a class="btn3d small amber" href="{{ url_for('feedback') }}">Give feedback</a></p></main>
+<footer>Research prototype. Demo data are synthetic. Not legal or compliance advice; a human must make every decision.</footer>
+</body></html>

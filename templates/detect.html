@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<h1>Compare detectors</h1>
+<p class="lead">Each detector is tested three ways. <b>Random</b> shuffles accounts (the usual, optimistic test). <b>Sender</b> keeps wallets funded by the same source on one side, so a model cannot win by remembering senders. <b>Temporal</b> trains on early weeks and tests on later ones, when a new cross-chain pattern appears.</p>
+<table><tr><th>Detector</th><th>Test</th><th>PR-AUC</th><th>Recall at 10% alert budget</th></tr>
+{% for k, e in ev.items() %}{% for m in e.metrics %}
+<tr><td>{% if loop.first %}<b>{{ e.label }}</b>{% endif %}</td><td>{{ m.split }}</td><td>{{ m.pr_auc }}</td>
+<td><div class="bar" style="width:{{ (m.recall_at_budget*100)|round }}%"></div>{{ m.recall_at_budget }}</td></tr>
+{% endfor %}{% endfor %}</table>
+<p class="muted">PR-AUC: a 0–1 score for finding rare cases without many false alarms. Recall at 10% budget: share of launderers caught if analysts can review only the top 10% of accounts.</p>
+<a class="btn3d small" href="{{ url_for('trust_page') }}">Assess trust →</a>
+{% endblock %}

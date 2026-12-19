@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block body %}
+<h1>Trust assessment</h1>
+<form method="post">
+<p><b>Detector:</b> <select name="model">{% for k, l in labels.items() %}<option value="{{ k }}" {% if k == name %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></p>
+<div class="card"><b>Decision:</b> <span class="gate {{ r.gate.split()[0] }}">{{ r.gate }}</span>
+&nbsp; Trust index <b>{{ r.trust_index }}</b> / 100</div>
+<h2>Seven dimensions (0–4)</h2>
+<table>{% for d in dims %}<tr><td style="width:160px">{{ d }}</td>
+<td><div class="bar {% if r.dimensions[d] < 2 %}weak{% endif %}" style="width:{{ (r.dimensions[d]*25)|round }}%"></div></td>
+<td style="width:60px">{{ r.dimensions[d] }}{% if r.dimensions[d] < 2 %} (weak){% endif %}</td></tr>{% endfor %}</table>
+<h2>V-model phase heat map</h2>
+<table class="heat"><tr>{% for p in phases %}<th>{{ p }}</th>{% endfor %}</tr><tr>
+{% for p in phases %}{% set v = r.phases[p] %}<td style="background:{% if v is none %}#eee{% elif v >= 3 %}#BFE3D0{% elif v >= 2 %}#F3DDA8{% else %}#F0B8AE{% endif %}">{{ v if v is not none else '–' }}</td>{% endfor %}</tr></table>
+<h2>Automatic evidence</h2>
+<table>
+<tr><td>Worst honest-test PR-AUC (random was {{ '%.3f'|format(ev.random_pr_auc) }})</td><td>{{ '%.3f'|format(ev.worst_pr_auc) }}</td></tr>
+<tr><td>Recall lost on later data (drift)</td><td>{{ '%.0f'|format(ev.drift_drop*100) }}%</td></tr>
+<tr><td>False-alarm ratio, remittance region vs others</td><td>{{ '%.2f'|format(ev.fpr_ratio) }}×</td></tr>
+<tr><td>Caught launderers lost after camouflage attack</td><td>{{ '%.0f'|format(ev.evasion_drop*100) }}%</td></tr>
+<tr><td>Explanation faithfulness (vs random reasons)</td><td>{{ '%.2f'|format(ev.faithfulness) }}×</td></tr></table>
+<h2>What to fix first</h2>
+{% for d in r.weakest %}<div class="card"><b>{{ d }}</b> ({{ r.dimensions[d] }}): {{ advice[d] }}</div>{% endfor %}
+<h2>Organisation checklist</h2>
+{% for qid, dim, phase, text in checklist %}<label class="q"><input type="checkbox" name="{{ qid }}" {% if answers[qid] %}checked{% endif %}> <b>{{ dim }}</b> · {{ phase }} — {{ text }}</label>{% endfor %}
+<p><button class="btn3d small" type="submit">Re-assess</button>
+<a class="btn3d small amber" href="{{ url_for('trust_fixed') }}">Apply recommended fixes (SGC) →</a></p>
+</form>
+{% endblock %}

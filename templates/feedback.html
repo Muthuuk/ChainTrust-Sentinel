@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<h1>Feedback</h1>
+<p class="lead">Your feedback helps improve ChainTrust Sentinel. The form asks no personal information and is used only to improve the tool and the research.</p>
+{% if feedback_url %}<a class="btn3d amber" style="max-width:420px" href="{{ feedback_url }}" target="_blank" rel="noopener"><b>Open the feedback form</b><span>Microsoft Forms · about 4 minutes</span></a>
+{% else %}<div class="card">The feedback form link has not been set yet. The owner adds it with the FEEDBACK_FORM_URL setting on Render.</div>{% endif %}
+{% endblock %}

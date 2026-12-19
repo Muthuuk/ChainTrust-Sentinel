@@ -1,0 +1,8 @@
+{
+  "title": "ChainTrust Sentinel: trust-by-design assessment of AI for crypto anti-money laundering",
+  "upload_type": "software",
+  "description": "Research prototype that tests AI detectors of crypto money laundering against the Integrated AI Trust Assessment Model (V-EGRCSPbyD), with honest testing, an explainer agent and an ROI calculator. Companion software for an ABH 2027 conference paper.",
+  "creators": [{"name": "Ramachandran, Muthu", "affiliation": "Forti5 Technologies Ltd, UK; CAIDS, University of South Africa", "orcid": "0000-0002-5303-3100"}],
+  "license": "MIT",
+  "keywords": ["anti-money laundering", "cryptocurrency", "graph neural network", "trustworthy AI", "AI agent"]
+}

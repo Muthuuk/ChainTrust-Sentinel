@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}
+<h1>Can you trust the AI that hunts crypto money laundering?</h1>
+<p class="lead">ChainTrust Sentinel tests AI detectors for laundered crypto money against the Integrated AI Trust Assessment Model (V-EGRCSPbyD): Validation, Ethics, Governance, Risk, Compliance, Security and Privacy, checked at every stage of the V-model life cycle.</p>
+<div class="grid">
+<a class="btn3d" href="{{ url_for('detect') }}"><b>1 · Compare detectors</b><span>See how four detectors score under easy and honest tests.</span></a>
+<a class="btn3d" href="{{ url_for('trust_page') }}"><b>2 · Trust assessment</b><span>Score a detector on seven trust dimensions and get a deploy decision.</span></a>
+<a class="btn3d" href="{{ url_for('explain_list') }}"><b>3 · Explain an alert</b><span>The explainer agent writes a plain case note for an analyst.</span></a>
+<a class="btn3d amber" href="{{ url_for('roi_page') }}"><b>4 · Business case (ROI)</b><span>Estimate analyst time saved, payback and return.</span></a>
+<a class="btn3d navy" href="{{ url_for('guide') }}"><b>User guide</b><span>Step-by-step help for each page.</span></a>
+<a class="btn3d navy" href="{{ url_for('feedback') }}"><b>Feedback</b><span>Tell us what works and what to improve.</span></a>
+</div>
+{% endblock %}

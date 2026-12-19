@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<h1>Case note · wallet {{ e.facts.account }}</h1>
+<p class="muted">Written by: {{ e.writer }}. Every sentence comes from the facts below.</p>
+<pre class="note">{{ e.note }}</pre>
+<h2>Facts the agent used</h2>
+<table><tr><th>Signal</th><th>How unusual</th><th>Meaning</th></tr>
+{% for r in e.facts.reasons %}<tr><td>{{ r.signal }}</td><td>{{ r.how_unusual_sd }} SD</td><td>{{ r.meaning }}</td></tr>{% endfor %}</table>
+<p>Likely pattern: <b>{{ e.facts.likely_pattern }}</b></p>
+<p class="muted">Demo only: true label in the synthetic data = {{ e.facts.ground_truth_for_demo_only }} (1 = laundering).</p>
+<a class="btn3d small" href="{{ url_for('explain_list') }}">← Back to alerts</a>
+{% endblock %}
