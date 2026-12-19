@@ -161,3 +161,36 @@ def remediate(name: str = "sgc", seed: int = 7) -> dict:
                "recall_after_fix": float(flagged[y_te == 1].mean()),
                "recall_before_fix": float(st["flagged"][y_te == 1].mean())})
     return {**ev, "trust": trust.assess(ev, REMEDIATED)}
+
+
+@lru_cache(maxsize=2)
+def predict_new(train_seed: int = 7, new_seed: int = 2027, budget: float = 0.10) -> dict:
+    """Train the graph detector on one network, then predict a brand-new one.
+
+    The new network is generated with a different seed, so every wallet, ring
+    and payment is unseen. The hidden truth is used only afterwards, to show
+    how good the predictions were.
+    """
+    from sklearn.metrics import average_precision_score
+    acc, tx = data.generate(seed=train_seed)
+    X = model.account_features(acc, tx).to_numpy()
+    mdl = model.build_models(0)["sgc"].fit(model.propagate(X, tx, len(acc)), acc["label"])
+    acc2, tx2 = data.generate(seed=new_seed)
+    X2 = model.account_features(acc2, tx2).to_numpy()
+    s = mdl.predict_proba(model.propagate(X2, tx2, len(acc2)))[:, 1]
+    y2 = acc2["label"].to_numpy()
+    rec, flagged = model.recall_at_budget(y2, s, budget)
+    order = np.argsort(-s)
+    typ = acc2["typology"].to_numpy()
+    by_type = []
+    for t in sorted(set(typ[y2 == 1])):
+        m = (typ == t) & (y2 == 1)
+        by_type.append({"typology": t.replace("_", " "), "wallets": int(m.sum()),
+                        "caught": round(float(flagged[m].mean()), 3)})
+    top = [{"account": int(i), "score": round(float(s[i]), 3), "truth": int(y2[i]),
+            "typology": typ[i].replace("_", " "), "region": int(acc2["region"].iat[i])}
+           for i in order[:20]]
+    return {"wallets": len(acc2), "payments": len(tx2), "illicit": int(y2.sum()),
+            "pr_auc": round(float(average_precision_score(y2, s)), 3),
+            "recall": round(rec, 3), "reviewed": int(flagged.sum()),
+            "hits_in_top20": int(sum(r["truth"] for r in top)), "top": top, "by_type": by_type}

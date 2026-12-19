@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<h1>Predict a brand-new network</h1>
+<p class="lead">The graph detector (SGC) is trained on the demo network, then asked to predict a completely new network it has never seen: {{ "{:,}".format(p.wallets) }} new wallets and {{ "{:,}".format(p.payments) }} new payments. The hidden truth ({{ p.illicit }} illicit wallets) is used only afterwards, to mark how well it did.</p>
+<div class="grid">
+<div class="card"><b style="font-size:28px">{{ '%.0f'|format(p.recall*100) }}%</b><br>of illicit wallets caught when analysts review the top {{ "{:,}".format(p.reviewed) }} (10%)</div>
+<div class="card"><b style="font-size:28px">{{ p.hits_in_top20 }} / 20</b><br>of the 20 highest-risk wallets are truly illicit</div>
+<div class="card"><b style="font-size:28px">{{ p.pr_auc }}</b><br>PR-AUC on the new network (a coin toss scores about {{ '%.2f'|format(p.illicit / p.wallets) }})</div></div>
+<h2>Caught share by laundering pattern</h2>
+<table><tr><th>Pattern</th><th>Illicit wallets</th><th>Caught at 10% budget</th></tr>
+{% for b in p.by_type %}<tr><td>{{ b.typology }}</td><td>{{ b.wallets }}</td><td><div class="bar {% if b.caught < 0.4 %}weak{% endif %}" style="width:{{ (b.caught*100)|round }}%"></div>{{ '%.0f'|format(b.caught*100) }}%</td></tr>{% endfor %}</table>
+<p class="muted">Example: in a "fan out", one wallet sprays money to many fresh wallets, and each receiver looks like someone getting a single ordinary payment. Patterns with short (amber) bars are where analysts need other evidence, such as who funded the wallets.</p>
+<h2>Top 20 predicted wallets</h2>
+<table><tr><th>#</th><th>Wallet</th><th>Risk score</th><th>Truth (revealed afterwards)</th><th>Pattern</th></tr>
+{% for x in p.top %}<tr><td>{{ loop.index }}</td><td>{{ x.account }}</td><td>{{ x.score }}</td><td>{% if x.truth %}<b>illicit</b>{% else %}normal{% endif %}</td><td>{{ x.typology if x.truth else '–' }}</td></tr>{% endfor %}</table>
+<p><a class="btn3d small" href="{{ url_for('datasets') }}">Try it on an open dataset →</a></p>
+{% endblock %}

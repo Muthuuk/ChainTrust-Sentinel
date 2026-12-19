@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% block body %}
+{% set p = r.profile %}{% set best = r.best %}{% set t = r.trust[best] %}
+<h1>Results: {{ r.name }}</h1>
+<p class="lead">{{ "{:,}".format(p.rows) }} {{ p.unit }}s, of which {{ "{:,}".format(p.labelled) }} are labelled and {{ "{:,}".format(p.illicit) }} are illicit ({{ '%.1f'|format(p.illicit_share*100) }}%).
+{% if p.unknown %}{{ "{:,}".format(p.unknown) }} have no label and are predicted below.{% endif %}
+{% if p.has_graph %}A money-flow graph with {{ "{:,}".format(p.links) }} links was built, so graph detectors were tested too.{% else %}There is no link information, so only detectors that use each {{ p.unit }}'s own behaviour were tested.{% endif %}</p>
+{% for n in r.notes %}<p class="muted">{{ n }}</p>{% endfor %}
+
+<h2>1 · Data check</h2>
+<table><tr><td>Number columns used to learn</td><td>{{ p.features }}</td></tr>
+<tr><td>Missing values</td><td>{{ '%.1f'|format(p.missing_share*100) }}%{% for m in p.most_missing %} · {{ m.feature }} {{ '%.0f'|format(m.share*100) }}%{% endfor %}</td></tr>
+<tr><td>Time information</td><td>{{ p.time or 'none (no later-time test)' }}</td></tr></table>
+
+<h2>2 · Strongest warning signs</h2>
+<p>The behaviours that differ most between illicit and normal {{ p.unit }}s. "Gap" is how far apart the two groups' middle values are, in standard units: above 1 is a strong sign.</p>
+<table><tr><th>Behaviour</th><th>Illicit {{ p.unit }}s are…</th><th>Middle value: illicit</th><th>Middle value: normal</th><th>Gap</th></tr>
+{% for s in r.signals %}<tr><td>{{ s.feature }}</td><td>{{ s.direction }}</td><td>{{ s.illicit_median }}</td><td>{{ s.normal_median }}</td><td>{{ s.gap }}</td></tr>{% endfor %}</table>
+
+<h2>3 · Compare detectors under honest tests</h2>
+<p>Tests used: <b>{{ r.splits|join(', ') }}</b>. "Random" is the usual, optimistic test; the others check new time periods and {{ p.unit }}s from groups the model never saw.</p>
+<table><tr><th>Detector</th><th>Test</th><th>PR-AUC</th><th>ROC-AUC</th><th>Recall at {{ (r.budget*100)|round|int }}% review budget</th></tr>
+{% for m in r.models %}{% for row in r.table if row.model == m %}
+<tr><td>{% if loop.first %}<b>{{ r.model_labels[m] }}</b>{% if m == best %} ★{% endif %}{% endif %}</td><td>{{ row.split }}</td><td>{{ row.pr_auc }}</td><td>{{ row.roc_auc }}</td>
+<td><div class="bar" style="width:{{ (row.recall_at_budget*100)|round }}%"></div>{{ row.recall_at_budget }}</td></tr>{% endfor %}{% endfor %}</table>
+<p class="muted">PR-AUC: 0–1 score for finding rare cases without many false alarms (a coin toss scores about {{ '%.2f'|format(p.illicit_share) }} here). Recall at budget: share of illicit cases caught if analysts review only the top {{ (r.budget*100)|round|int }}%. ★ = most trustworthy detector, used for predictions.</p>
+
+<h2>4 · Trust assessment (V-EGRCSPbyD)</h2>
+<table><tr><th>Detector</th><th>Trust index</th><th>Decision</th></tr>
+{% for m in r.models %}<tr><td>{{ r.model_labels[m] }}{% if m == best %} ★{% endif %}</td><td>{{ r.trust[m].trust_index }}</td><td><span class="gate {{ r.trust[m].gate.split()[0] }}">{{ r.trust[m].gate }}</span></td></tr>{% endfor %}</table>
+<h3>{{ r.model_labels[best] }}: seven dimensions (0–4)</h3>
+<table>{% for d in dims %}<tr><td style="width:160px">{{ d }}</td>
+<td><div class="bar {% if t.dimensions[d] < 2 %}weak{% endif %}" style="width:{{ (t.dimensions[d]*25)|round }}%"></div></td><td style="width:60px">{{ t.dimensions[d] }}</td></tr>{% endfor %}</table>
+{% set ev = r.evidence[best] %}
+<table><tr><td>Worst honest-test PR-AUC (random was {{ ev.random_pr_auc }})</td><td>{{ ev.worst_pr_auc }}</td></tr>
+<tr><td>Recall lost on later data (drift)</td><td>{% if ev.drift_drop is defined %}{{ '%.0f'|format(ev.drift_drop*100) }}%{% else %}not tested{% endif %}</td></tr>
+<tr><td>False-alarm ratio, most vs least flagged group</td><td>{% if ev.fpr_ratio is defined %}{{ '%.2f'|format(ev.fpr_ratio) }}× {% for g, v in ev.fpr_by_group.items() %}· {{ g }}: {{ '%.1f'|format(v*100) }}% {% endfor %}{% else %}not tested{% endif %}</td></tr>
+<tr><td>Caught cases lost when they copy normal behaviour half-way (evasion)</td><td>{% if ev.evasion_drop is defined %}{{ '%.0f'|format(ev.evasion_drop*100) }}%{% else %}not tested{% endif %}</td></tr>
+<tr><td>Explanation faithfulness (cited reasons vs random features)</td><td>{% if ev.faithfulness is defined %}{{ '%.2f'|format(ev.faithfulness) }}×{% else %}not tested{% endif %}</td></tr></table>
+{% if r.missing_evidence %}<div class="card" style="border-top-color:var(--amber)"><b>Checks that could not run on this data</b> (left out, not guessed): {{ r.missing_evidence|join('; ') }}.</div>{% endif %}
+{% for d in t.weakest %}<div class="card"><b>Fix first: {{ d }}</b> ({{ t.dimensions[d] }}): {{ advice[d] }}</div>{% endfor %}
+<p class="muted">Organisation checklist answers are the same as the built-in scenario; change them on the Trust assessment page.</p>
+
+<h2>5 · Predictions for new cases</h2>
+{% set pr = r.predictions %}
+<p>Scored: <b>{{ pr.source }}</b> ({{ "{:,}".format(pr.count) }} {{ p.unit }}s). With a {{ (r.budget*100)|round|int }}% review budget, analysts would review the top {{ "{:,}".format(pr.review_count) }}.
+{% if pr.check %}The new file had labels, so we checked: PR-AUC <b>{{ pr.check.pr_auc }}</b>, recall at budget <b>{{ pr.check.recall_at_budget }}</b>.{% endif %}</p>
+<table><tr><th>#</th><th>ID</th><th>Risk score</th><th>Why (plain reasons)</th><th>Known label</th></tr>
+{% for x in pr.top %}<tr><td>{{ loop.index }}</td><td style="font-family:monospace;font-size:13px">{{ x.id[:22] }}{% if x.id|length > 22 %}…{% endif %}</td><td>{{ x.score }}</td><td>{{ x.reasons|join('; ') or 'close to typical' }}</td>
+<td>{% if x.known_label is none %}–{% elif x.known_label == 1 %}illicit{% else %}normal{% endif %}</td></tr>{% endfor %}</table>
+<p class="muted">A risk score is a ranking aid for a human analyst, not a finding of wrongdoing.</p>
+<p><a class="btn3d small" href="{{ url_for('datasets_download', token=token, ext='csv') }}">Download all predictions (CSV)</a>
+<a class="btn3d small navy" href="{{ url_for('datasets_download', token=token, ext='json') }}">Save results (JSON)</a>
+<a class="btn3d small amber" href="{{ url_for('datasets') }}">Analyse another dataset</a></p>
+{% endblock %}

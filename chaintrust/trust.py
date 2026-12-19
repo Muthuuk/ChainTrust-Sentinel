@@ -53,8 +53,14 @@ def _band(value: float, cuts: list[float], higher_is_better: bool = True) -> int
 
 
 def auto_scores(ev: dict) -> dict:
-    """Score the automatic evidence. ``ev`` comes from pipeline.collect_evidence."""
-    return {
+    """Score the automatic evidence. ``ev`` comes from pipeline.collect_evidence.
+
+    On open datasets some tests cannot run (no group column, no time column).
+    A missing test scores None: it is left out of the average, never guessed.
+    """
+    def has(*keys):
+        return all(ev.get(k) is not None for k in keys)
+    full = {
         # worst honest-split PR-AUC, and how far it falls from the random split
         "validation": min(_band(ev["worst_pr_auc"], [0.15, 0.30, 0.45, 0.60]),
                           _band(ev["split_drop"], [0.5, 0.35, 0.2, 0.1], False)),
@@ -67,6 +73,16 @@ def auto_scores(ev: dict) -> dict:
         "explanation": _band(ev["faithfulness"], [1.0, 1.5, 2.0, 3.0]),
         # recall lost when tested on later, unseen behaviour
         "drift": _band(ev["drift_drop"], [0.5, 0.35, 0.2, 0.1], False),
+    } if has("worst_pr_auc", "split_drop", "fpr_ratio", "evasion_drop", "faithfulness", "drift_drop") else None
+    if full is not None:
+        return full
+    return {
+        "validation": min(_band(ev["worst_pr_auc"], [0.15, 0.30, 0.45, 0.60]),
+                          _band(ev["split_drop"], [0.5, 0.35, 0.2, 0.1], False)),
+        "fairness": _band(ev["fpr_ratio"], [3.0, 2.0, 1.5, 1.25], False) if has("fpr_ratio") else None,
+        "evasion": _band(ev["evasion_drop"], [0.5, 0.35, 0.2, 0.1], False) if has("evasion_drop") else None,
+        "explanation": _band(ev["faithfulness"], [1.0, 1.5, 2.0, 3.0]) if has("faithfulness") else None,
+        "drift": _band(ev["drift_drop"], [0.5, 0.35, 0.2, 0.1], False) if has("drift_drop") else None,
     }
 
 
@@ -82,7 +98,7 @@ def assess(ev: dict, answers: dict) -> dict:
 
     def mean(*xs):
         xs = [x for x in xs if x is not None]
-        return round(sum(xs) / len(xs), 2)
+        return round(sum(xs) / len(xs), 2) if xs else 0.0
 
     dims = {
         "Validation": mean(a["validation"]),
@@ -101,7 +117,8 @@ def assess(ev: dict, answers: dict) -> dict:
     # Phase heat map: average of every score that belongs to each phase
     phase = {p: [] for p in PHASES}
     for k, p in AUTO_PHASE.items():
-        phase[p].append(a[k])
+        if a[k] is not None:
+            phase[p].append(a[k])
     for qid, _, p, _ in CHECKLIST:
         phase[p].append(4.0 if answers.get(qid) else 0.0)
     phase = {p: (round(sum(v) / len(v), 2) if v else None) for p, v in phase.items()}

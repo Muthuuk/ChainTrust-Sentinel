@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block body %}
+<h1>Open datasets: compare and predict</h1>
+<p class="lead">Bring a real, openly published crypto-crime dataset. ChainTrust Sentinel profiles it, finds the strongest warning signs, compares detectors under honest tests, runs the trust assessment, and then predicts new cases: unlabelled rows, or a second file of new wallets.</p>
+{% if error %}<div class="card" style="border-top-color:var(--red)"><b>Could not analyse that file.</b> {{ error }}</div>{% endif %}
+
+<h2>1 · Try it with a sample (30 seconds)</h2>
+<p>These samples are <b>synthetic</b>, but laid out exactly like two real open datasets, so you can see what an upload produces.</p>
+<form method="post" action="{{ url_for('datasets_run') }}" style="display:inline">
+<button class="btn3d small" name="sample" value="wallets">Sample wallets (Ethereum Fraud layout) + new wallets to score</button>
+<button class="btn3d small navy" name="sample" value="payments">Sample payments (IBM AMLworld layout, with money-flow graph)</button></form>
+
+<h2>2 · Upload your own file (up to 30 MB)</h2>
+<form class="card" method="post" action="{{ url_for('datasets_run') }}" enctype="multipart/form-data">
+<p><b>Training file (CSV, with labels):</b><br><input type="file" name="train" accept=".csv,.txt" required></p>
+<p class="muted">Either one row per wallet with a label column (FLAG, label, class or is_fraud), or one row per payment with sender, receiver, amount and a laundering flag (IBM layout). Unlabelled rows ("unknown" or empty) are kept and predicted.</p>
+<p><b>New cases to predict (optional CSV, same columns, labels optional):</b><br><input type="file" name="new" accept=".csv,.txt"></p>
+<p><b>Label column</b> (leave blank to detect): <input name="label" placeholder="e.g. FLAG" size="14">
+&nbsp; <b>Group column for the fairness test</b> (optional): <input name="group" placeholder="e.g. region" size="14"></p>
+<button class="btn3d small" type="submit">Analyse and predict →</button></form>
+
+<h2>3 · Big datasets: run in Colab, then show the results here</h2>
+<p>Elliptic, Elliptic2 and the full IBM files are too big for a free web server. Open the Colab notebook in the GitHub repository (<i>notebooks/ChainTrust_Sentinel_Colab.ipynb</i>): it downloads or loads the data, runs exactly the same analysis, and saves <i>chaintrust_results.json</i>.</p>
+<form class="card" method="post" action="{{ url_for('datasets_import') }}" enctype="multipart/form-data">
+<b>Colab results file (.json):</b> <input type="file" name="results" accept=".json" required>
+<button class="btn3d small amber" type="submit">Show results</button></form>
+
+<h2>Open datasets you can use</h2>
+<table><tr><th>Dataset</th><th>Chain / unit</th><th>Size and labels</th><th>How to use here</th></tr>
+{% for d in registry %}<tr><td><b><a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.name }}</a></b><br><span class="muted">{{ d.source }}</span></td>
+<td>{{ d.chain }}<br><span class="muted">{{ d.unit }}</span></td><td>{{ d.size }}<br><span class="muted">{{ d.use }}</span></td><td>{{ d.where }}</td></tr>{% endfor %}</table>
+<p class="muted">Check each dataset's own licence and terms before use. The app does not store uploaded files: results are kept in memory for a short time and are lost when the server restarts.</p>
+<a class="btn3d small" href="{{ url_for('predict_page') }}">See prediction on a brand-new network →</a>
+{% endblock %}

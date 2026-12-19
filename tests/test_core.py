@@ -63,3 +63,60 @@ def test_home_page_has_tour_video():
     import app as web
     html = web.app.test_client().get("/").get_data(as_text=True)
     assert "tour.mp4" in html and "<video" in html
+
+
+# ---- open datasets and prediction (v1.2.0) --------------------------------
+SAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "samples")
+
+
+def _sample(name):
+    with open(os.path.join(SAMPLES, name), "rb") as fh:
+        return fh.read()
+
+
+def test_open_wallet_table_compares_assesses_and_predicts():
+    from chaintrust import opendata
+    ds = opendata.load_any(_sample("sample_wallets_ethereum_layout.csv"), group_col="region")
+    assert "Unique Received From Addresses" in ds["features"]      # not mistaken for an ID
+    assert "Address" not in ds["features"]
+    new = opendata.load_new(_sample("sample_new_wallets_to_score.csv"), ds)
+    r = opendata.analyse(ds, new=new)
+    assert r["predictions"]["source"] == "new file" and r["predictions"]["check"]["pr_auc"] > 0.15
+    assert "fpr_ratio" in r["evidence"][r["best"]]                  # fairness ran on the group column
+    assert any("Drift" in m for m in r["missing_evidence"])         # no time column -> reported, not guessed
+
+
+def test_open_payments_build_graph_and_honest_splits():
+    from chaintrust import opendata
+    r = opendata.analyse(opendata.load_any(_sample("sample_payments_ibm_layout.csv")))
+    assert r["profile"]["has_graph"] and "graph" in r["models"]
+    assert {"random", "later time"} <= set(r["splits"])
+    assert r["predictions"]["top"][0]["score"] >= r["predictions"]["top"][-1]["score"]
+
+
+def test_missing_trust_evidence_is_left_out():
+    ev = {"worst_pr_auc": 0.7, "split_drop": 0.05}
+    a = trust.auto_scores(ev)
+    assert a["fairness"] is None and a["validation"] == 4
+    assert trust.assess(ev, {})["gate"] == "Do not deploy"
+
+
+def test_predict_new_network_beats_chance():
+    p = pipeline.predict_new()
+    assert p["pr_auc"] > 3 * p["illicit"] / p["wallets"]
+
+
+def test_dataset_pages():
+    from app import app
+    c = app.test_client()
+    assert c.get("/datasets").status_code == 200
+    r = c.post("/datasets/run", data={"sample": "payments"})
+    assert r.status_code == 302 and "/datasets/result/" in r.location
+    page = c.get(r.location)
+    assert page.status_code == 200 and b"Predictions for new cases" in page.data
+    assert c.get(r.location + ".csv").data.startswith(b"rank,id,risk_score")
+    js = c.get(r.location + ".json").data
+    import io
+    back = c.post("/datasets/import", data={"results": (io.BytesIO(js), "r.json")})
+    assert c.get(back.location).status_code == 200
+    assert c.get("/predict").status_code == 200

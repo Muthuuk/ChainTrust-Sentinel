@@ -12,6 +12,11 @@
 <div class="card">Open <b>Explain an alert</b> and pick a wallet. The explainer agent lists the three most unusual behaviours, a likely laundering pattern and any cautions from the trust assessment (for example, higher false alarms in the remittance region). With an <code>ANTHROPIC_API_KEY</code> set, a language model rewrites the note using only those facts; without one, a template writes it. A human must always decide.</div>
 <h2>Step 4 · Business case</h2>
 <div class="card">Open <b>Business case (ROI)</b>. Replace the illustrative defaults with your own alert volumes, review times and costs. The page shows analyst hours saved, yearly benefit, payback and return over three years.</div>
+<h2>Step 5 · Open datasets</h2>
+<p>Press <b>Open datasets</b> on the home page. To see how it works, press a sample button first. To use real data, upload a CSV (up to 30 MB): either one row per wallet with a label column such as FLAG, or one row per payment (IBM layout). Optionally add a second file of new wallets to predict, and the name of a group column (for example region) so the fairness test can run. The results page shows, in order: a data check, the strongest warning signs, the detector comparison under honest tests, the trust assessment, and the predictions, which you can download as a CSV. For example, with the Ethereum Fraud Detection file, the results list the wallets most likely to be fraudulent, each with three plain reasons.</p>
+<p>Big datasets such as Elliptic run in the Colab notebook (Part 3). It saves a results file, which you upload in step 3 of the same page.</p>
+<h2>Step 6 · Predict a new network</h2>
+<p>This page shows prediction on data the detector has never seen. It trains on the demo network, scores a completely new one, and only then reveals the truth. It also shows which laundering patterns are caught and which are missed.</p>
 <h2>For developers</h2>
 <div class="card"><b>API:</b> <code>POST /api/assess</code> with <code>{"model":"sgc","answers":{"g1":1,...}}</code> returns the trust profile; <code>GET /api/explain/&lt;wallet&gt;</code> returns a case note. <b>Run locally:</b> <code>pip install -r requirements.txt</code> then <code>python app.py</code>. <b>Tests:</b> <code>pytest</code>.</div>
 <h2>Limits</h2>

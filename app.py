@@ -9,15 +9,35 @@ On Render:    gunicorn app:app  (see render.yaml)
 """
 from __future__ import annotations
 
+import json
 import os
+import uuid
+from collections import OrderedDict
 
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import (Flask, Response, abort, jsonify, redirect, render_template,
+                   request, url_for)
 
-from chaintrust import pipeline, roi, trust
+from chaintrust import opendata, pipeline, roi, trust
 from chaintrust.explain import explain
 
 app = Flask(__name__)
-VERSION = "1.1.0"
+app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024     # uploads up to 30 MB
+VERSION = "1.2.0"
+SAMPLES = {   # synthetic files laid out like real open datasets, for trying the page
+    "wallets": ("sample_wallets_ethereum_layout.csv", "sample_new_wallets_to_score.csv", "region",
+                "Sample wallets (Ethereum Fraud layout, synthetic)"),
+    "payments": ("sample_payments_ibm_layout.csv", None, None,
+                 "Sample payments (IBM AMLworld layout, synthetic)"),
+}
+RESULTS: "OrderedDict[str, dict]" = OrderedDict()       # last few analyses, kept in memory
+
+
+def _keep(result: dict) -> str:
+    token = uuid.uuid4().hex[:12]
+    RESULTS[token] = result
+    while len(RESULTS) > 8:
+        RESULTS.popitem(last=False)
+    return token
 FEEDBACK_URL = os.environ.get("FEEDBACK_FORM_URL", "")   # Microsoft Forms link
 
 # Plain-language advice shown for a weak dimension
@@ -96,6 +116,79 @@ def roi_page():
             except (TypeError, ValueError):
                 inputs[k] = v
     return render_template("roi.html", r=roi.compute(inputs))
+
+
+@app.route("/datasets")
+def datasets():
+    return render_template("datasets.html", registry=opendata.REGISTRY, samples=SAMPLES,
+                           error=request.args.get("error"))
+
+
+@app.route("/datasets/run", methods=["POST"])
+def datasets_run():
+    """Analyse an uploaded open dataset (or a built-in sample)."""
+    try:
+        sample = request.form.get("sample")
+        if sample in SAMPLES:
+            train_f, new_f, group, name = SAMPLES[sample]
+            folder = os.path.join(app.static_folder, "samples")
+            raw = open(os.path.join(folder, train_f), "rb").read()
+            raw_new = open(os.path.join(folder, new_f), "rb").read() if new_f else None
+        else:
+            f = request.files.get("train")
+            if not f or not f.filename:
+                return redirect(url_for("datasets", error="Please choose a CSV file with labels."))
+            raw, name = f.read(), f.filename
+            nf = request.files.get("new")
+            raw_new = nf.read() if nf and nf.filename else None
+            group = request.form.get("group", "").strip() or None
+        ds = opendata.load_any(raw, label_col=request.form.get("label", "").strip() or None,
+                               group_col=group, name=name)
+        new = opendata.load_new(raw_new, ds, "New cases") if raw_new else None
+        result = opendata.analyse(ds, new=new)
+    except Exception as exc:          # show a plain message instead of a crash page
+        return redirect(url_for("datasets", error=str(exc)[:300]))
+    return redirect(url_for("datasets_result", token=_keep(result)))
+
+
+@app.route("/datasets/import", methods=["POST"])
+def datasets_import():
+    """Show results saved by the Colab notebook (for files too big to upload)."""
+    f = request.files.get("results")
+    try:
+        result = json.loads(f.read().decode("utf-8"))
+        assert {"profile", "table", "trust", "best"} <= set(result)
+    except Exception:
+        return redirect(url_for("datasets", error="That is not a ChainTrust results file (.json)."))
+    return redirect(url_for("datasets_result", token=_keep(result)))
+
+
+@app.route("/datasets/result/<token>")
+def datasets_result(token: str):
+    r = RESULTS.get(token) or abort(404)
+    return render_template("dataset_result.html", r=r, token=token, advice=ADVICE)
+
+
+@app.route("/datasets/result/<token>.<ext>")
+def datasets_download(token: str, ext: str):
+    r = RESULTS.get(token) or abort(404)
+    if ext == "csv":
+        return Response(opendata.predictions_csv(r), mimetype="text/csv",
+                        headers={"Content-Disposition": "attachment; filename=chaintrust_predictions.csv"})
+    if ext == "json":
+        return Response(json.dumps(opendata.to_json(r), indent=1), mimetype="application/json",
+                        headers={"Content-Disposition": "attachment; filename=chaintrust_results.json"})
+    abort(404)
+
+
+@app.route("/predict")
+def predict_page():
+    return render_template("predict.html", p=pipeline.predict_new())
+
+
+@app.errorhandler(413)
+def too_big(_):
+    return redirect(url_for("datasets", error="File is over 30 MB. Use the Colab notebook for big files."))
 
 
 @app.route("/guide")
