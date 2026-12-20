@@ -306,7 +306,11 @@ def _r(x, k=3):
 
 
 def _signals(X, y, names, k=8):
-    """Features that differ most between illicit and normal (standardised gap)."""
+    """Features that differ most between illicit and normal.
+
+    The gap is the difference between the two groups' middle values, divided by
+    the spread of the middle half of all values (robust to extreme outliers,
+    which are common in crypto amounts)."""
     lab = y >= 0
     Xl, yl = X[lab], y[lab]
     rows = []
@@ -315,8 +319,10 @@ def _signals(X, y, names, k=8):
         a, b = a[~np.isnan(a)], b[~np.isnan(b)]
         if len(a) < 3 or len(b) < 3:
             continue
-        sd = np.nanstd(Xl[:, j]) or 1.0
-        gap = (np.median(a) - np.median(b)) / sd
+        # robust spread (middle 50% of values), so a few extreme wallets do not hide real gaps
+        col = Xl[:, j][~np.isnan(Xl[:, j])]
+        spread = np.subtract(*np.percentile(col, [75, 25])) or np.nanstd(col) or 1.0
+        gap = (np.median(a) - np.median(b)) / spread
         rows.append({"feature": nm, "gap": round(float(gap), 2),
                      "illicit_median": _r(np.median(a)), "normal_median": _r(np.median(b)),
                      "direction": "higher" if gap > 0 else "lower"})
